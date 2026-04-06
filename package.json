@@ -1,17 +1,20 @@
 {
-  "name": "request",
-  "description": "Simplified HTTP request client.",
+  "name": "@brickhouse-tech/request",
+  "description": "Simplified HTTP request client. (maintained by Brickhouse Tech — SSRF security patch)",
+  "publishConfig": {
+    "access": "public"
+  },
   "keywords": [
     "http",
     "simple",
     "util",
     "utility"
   ],
-  "version": "2.88.1",
+  "version": "2.88.2",
   "author": "Mikeal Rogers <mikeal.rogers@gmail.com>",
   "repository": {
     "type": "git",
-    "url": "https://github.com/request/request.git"
+    "url": "https://github.com/brickhouse-tech/request.git"
   },
   "bugs": {
     "url": "http://github.com/request/request/issues"
