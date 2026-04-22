@@ -27,6 +27,7 @@ var hawk = require('./lib/hawk')
 var Multipart = require('./lib/multipart').Multipart
 var Redirect = require('./lib/redirect').Redirect
 var Tunnel = require('./lib/tunnel').Tunnel
+var ssrf = require('./lib/ssrf')
 var now = require('performance-now')
 var Buffer = require('safe-buffer').Buffer
 
@@ -716,8 +717,8 @@ Request.prototype.start = function () {
     // by the high-resolution timer (via now()).  While these two won't be set
     // at the _exact_ same time, they should be close enough to be able to calculate
     // high-resolution, monotonically non-decreasing timestamps relative to startTime.
-    var startTime = new Date().getTime()
-    var startTimeNow = now()
+    self.startTime = new Date().getTime()
+    self.startTimeNow = now()
   }
 
   if (self._aborted) {
@@ -747,6 +748,24 @@ Request.prototype.start = function () {
   // consistency with node versions before v6.8.0
   delete reqOptions.timeout
 
+  // SSRF protection: validate the target URI before making the request
+  if (!self.allowPrivateIPs) {
+    ssrf.validateUri(self.uri, function (err) {
+      if (err) {
+        self.emit('error', err)
+        return
+      }
+      self._makeRequest(reqOptions)
+    })
+    return
+  }
+
+  self._makeRequest(reqOptions)
+}
+
+Request.prototype._makeRequest = function (reqOptions) {
+  var self = this
+
   try {
     self.req = self.httpModule.request(reqOptions)
   } catch (err) {
@@ -755,9 +774,6 @@ Request.prototype.start = function () {
   }
 
   if (self.timing) {
-    self.startTime = startTime
-    self.startTimeNow = startTimeNow
-
     // Timing values will all be relative to startTime (by comparing to startTimeNow
     // so we have an accurate clock)
     self.timings = {}
